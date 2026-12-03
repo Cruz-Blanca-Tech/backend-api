@@ -15,15 +15,18 @@ from src.contexts.data_quality_triage.application.use_cases.verify_batch_complet
 from src.contexts.data_quality_triage.application.use_cases.get_batch_summary_use_case import GetBatchSummaryUseCase
 from src.contexts.data_quality_triage.application.use_cases.retry_batch_sync_use_case import RetryBatchSyncUseCase
 from src.contexts.security_access.infrastructure.dependencies import get_current_user
-from src.contexts.security_access.infrastructure.api.dependencies.policies import ALLOW_OPERATIONS
+from src.contexts.security_access.infrastructure.api.dependencies.policies import (
+    ALLOW_OPERATIONS,
+    ALLOW_MDM_AND_TRIAGE_EDIT,
+)
 from src.contexts.security_access.domain.value_objects.token_claims import TokenClaims
 
 logger = logging.getLogger(__name__)
-# RF-02: solo roles de operación (Admin, Operativo, Revisor) acceden al triaje.
+# RF-02: Lectura de lotes para operación; rechazo/sincronización solo Admin y Revisor.
 router = APIRouter(prefix="/batch", tags=["Triage Batches"], dependencies=[Depends(ALLOW_OPERATIONS)])
 
 
-@router.post("/{batch_id}/reject")
+@router.post("/{batch_id}/reject", dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def reject_batch(
     batch_id: UUID,
     payload: TriageRejectRequest,
@@ -47,7 +50,7 @@ async def get_cases_by_batch(
     """Devuelve la lista de expedientes de triaje que pertenecen a un lote (batch) específico."""
     return await use_case.execute(batch_id, skip=skip, limit=limit)
 
-@router.post("/{batch_id}/verify-completion")
+@router.post("/{batch_id}/verify-completion", dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def verify_batch_completion(batch_id: UUID, uc: VerifyBatchCompletionUseCase = Depends(get_verify_batch_completion_use_case)):
     """Verifica si todos los expedientes de un lote están decididos y sincroniza los que falten.
 
@@ -64,7 +67,7 @@ async def verify_batch_completion(batch_id: UUID, uc: VerifyBatchCompletionUseCa
     """
     return await uc.execute(batch_id)
 
-@router.post("/{batch_id}/retry-sync")
+@router.post("/{batch_id}/retry-sync", dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def retry_batch_sync(
     batch_id: UUID,
     uc: RetryBatchSyncUseCase = Depends(get_retry_batch_sync_use_case)

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from pydantic import BaseModel, UUID4
 
 from src.core.database import get_async_db
-from src.contexts.security_access.infrastructure.api.dependencies.policies import ALLOW_ANY_STAFF, ALLOW_ADMIN_OR_OPERATIVO
+from src.contexts.security_access.infrastructure.api.dependencies.policies import ALLOW_ANY_STAFF, ALLOW_MDM_AND_TRIAGE_EDIT
 from src.contexts.core_beneficiary_management.infrastructure.persistence.model.school_model import SchoolModel
 
 router = APIRouter(prefix="/schools", tags=["MDM - Schools"])
@@ -38,7 +38,7 @@ async def list_schools(db: AsyncSession = Depends(get_async_db)):
     schools = result.scalars().all()
     return schools
 
-@router.post("", response_model=SchoolResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(ALLOW_ADMIN_OR_OPERATIVO)])
+@router.post("", response_model=SchoolResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def create_school(school: SchoolCreate, db: AsyncSession = Depends(get_async_db)):
     new_school = SchoolModel(
         name=school.name,
@@ -55,7 +55,7 @@ async def create_school(school: SchoolCreate, db: AsyncSession = Depends(get_asy
         await db.rollback()
         raise HTTPException(status_code=400, detail="El colegio ya existe o hubo un error.")
 
-@router.patch("/{school_id}", response_model=SchoolResponse, dependencies=[Depends(ALLOW_ADMIN_OR_OPERATIVO)])
+@router.patch("/{school_id}", response_model=SchoolResponse, dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def update_school(school_id: UUID4, update_data: SchoolUpdate, db: AsyncSession = Depends(get_async_db)):
     result = await db.execute(select(SchoolModel).filter(SchoolModel.id == school_id))
     school = result.scalar_one_or_none()

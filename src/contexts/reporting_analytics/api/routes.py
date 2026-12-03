@@ -13,12 +13,12 @@ reporting_app = FastAPI(
     version="1.0.0"
 )
 
-# Dashboards (datos agregados): todo el personal.
-# Exportaciones CSV (contienen DNI y nombres): solo roles de operación (RF-02, RF-11).
+# Dashboards (datos agregados) y exportaciones CSV: accesibles a todo el personal;
+# las exportaciones CSV enmascaran DNI y nombres para Operativo y Visualizador (RF-02, RF-11).
 reporting_app.include_router(demographics_router, dependencies=[Depends(ALLOW_ANY_STAFF)])
-reporting_app.include_router(exports_router, dependencies=[Depends(ALLOW_OPERATIONS)])
+reporting_app.include_router(exports_router, dependencies=[Depends(ALLOW_ANY_STAFF)])
 reporting_app.include_router(ops_dashboard_router, dependencies=[Depends(ALLOW_ANY_STAFF)])
-reporting_app.include_router(ops_exports_router, dependencies=[Depends(ALLOW_OPERATIONS)])
+reporting_app.include_router(ops_exports_router, dependencies=[Depends(ALLOW_ANY_STAFF)])
 
 @reporting_app.get("/health", tags=["Reporting & Analytics"])
 async def health_check():

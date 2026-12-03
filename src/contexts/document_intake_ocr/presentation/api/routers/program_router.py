@@ -21,22 +21,22 @@ from src.contexts.document_intake_ocr.infrastructure.dependencies.program_deps i
     get_update_program_use_case,
     get_program_by_id_use_case
 )
-from src.contexts.security_access.infrastructure.api.dependencies.policies import ALLOW_ADMIN_OR_REVIEWER, ALLOW_ANY_STAFF
+from src.contexts.security_access.infrastructure.api.dependencies.policies import ALLOW_ADMIN_ONLY, ALLOW_ANY_STAFF
 
 router = APIRouter(prefix="/programs", tags=["Programs Master Data"])
 
 
-@router.post("", response_model=ProgramResponse, dependencies=[Depends(ALLOW_ADMIN_OR_REVIEWER)])
-@router.post("/", response_model=ProgramResponse, dependencies=[Depends(ALLOW_ADMIN_OR_REVIEWER)], include_in_schema=False)
+@router.post("", response_model=ProgramResponse, dependencies=[Depends(ALLOW_ADMIN_ONLY)])
+@router.post("/", response_model=ProgramResponse, dependencies=[Depends(ALLOW_ADMIN_ONLY)], include_in_schema=False)
 async def create_program(
     request: ProgramCreateRequest,
     use_case: CreateProgramUseCase = Depends(get_create_program_use_case)
 ):
-    """Registra un nuevo programa institucional de la ONG."""
+    """Registra un nuevo programa institucional de la ONG (solo Admin)."""
     return await use_case.execute(request)
 
 
-@router.patch("/{program_id}", response_model=ProgramResponse, dependencies=[Depends(ALLOW_ADMIN_OR_REVIEWER)])
+@router.patch("/{program_id}", response_model=ProgramResponse, dependencies=[Depends(ALLOW_ADMIN_ONLY)])
 async def update_program(
     program_id: UUID,
     request: ProgramUpdateRequest,

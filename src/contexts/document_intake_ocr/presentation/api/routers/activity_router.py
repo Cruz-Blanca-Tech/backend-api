@@ -51,7 +51,7 @@ async def update_activity(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
-@router.get("", response_model=List[ActivityResponse])
+@router.get("", response_model=List[ActivityResponse], dependencies=[Depends(ALLOW_ANY_STAFF)])
 async def list_activities(
     # program_id es opcional. Por defecto es None.
     program_id: Optional[UUID] = Query(None, description="ID del programa para filtrar actividades"),
@@ -64,7 +64,7 @@ async def list_activities(
     """
     return await use_case.execute(program_id=program_id)
 
-@router.get("/{activity_id}", response_model=ActivityResponse)
+@router.get("/{activity_id}", response_model=ActivityResponse, dependencies=[Depends(ALLOW_ANY_STAFF)])
 async def get_activity(
     activity_id: UUID,
     use_case: GetActivityByIdUseCase = Depends(get_by_activity_id_use_case)

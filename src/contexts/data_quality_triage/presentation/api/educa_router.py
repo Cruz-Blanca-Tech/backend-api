@@ -16,12 +16,15 @@ from src.contexts.data_quality_triage.application.use_cases.retry_case_sync_use_
 from src.contexts.data_quality_triage.application.shared.factories.dossier_factory import DossierFactory
 from src.contexts.data_quality_triage.domain.shared.value_objects.activity_type import ActivityType
 from src.contexts.security_access.infrastructure.dependencies import get_current_user
-from src.contexts.security_access.infrastructure.api.dependencies.policies import ALLOW_OPERATIONS
+from src.contexts.security_access.infrastructure.api.dependencies.policies import (
+    ALLOW_OPERATIONS,
+    ALLOW_MDM_AND_TRIAGE_EDIT,
+)
 from src.contexts.security_access.domain.value_objects.token_claims import TokenClaims
 from dataclasses import asdict
 
 logger = logging.getLogger(__name__)
-# RF-02: solo roles de operación (Admin, Operativo, Revisor) acceden al triaje.
+# RF-02: Lectura operativa para Admin/Revisor/Operativo; edición/aprobación/rechazo solo Admin y Revisor.
 router = APIRouter(prefix="/educa", tags=["Educa Triage"], dependencies=[Depends(ALLOW_OPERATIONS)])
 
 @router.get("/{case_id}", response_model=EducaTriageCasePreviewResponse)
@@ -58,7 +61,7 @@ async def get_educa_triage_case(
         discrepancies=discrepancies,
     )
 
-@router.patch("/{case_id}", response_model=EducaTriageCaseDetailResponse)
+@router.patch("/{case_id}", response_model=EducaTriageCaseDetailResponse, dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def submit_correction(
     case_id: UUID,
     payload: EducaInscriptionData,
@@ -100,7 +103,7 @@ async def submit_correction(
         discrepancies=discrepancies,
     )
 
-@router.post("/{case_id}/reject")
+@router.post("/{case_id}/reject", dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def reject_triage_case(
     case_id: UUID,
     payload: TriageRejectRequest,
@@ -125,7 +128,7 @@ async def reject_triage_case(
     
     return {"case_id": str(case_id), "message": "Expediente rechazado correctamente"}
 
-@router.post("/{case_id}/retry-sync")
+@router.post("/{case_id}/retry-sync", dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def retry_case_sync(
     case_id: UUID,
     uc: RetryCaseSyncUseCase = Depends(get_retry_case_sync_use_case)
@@ -145,7 +148,7 @@ async def retry_case_sync(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-@router.post("/manual-trigger", status_code=202)
+@router.post("/manual-trigger", status_code=202, dependencies=[Depends(ALLOW_MDM_AND_TRIAGE_EDIT)])
 async def manual_triage_trigger(batch_id: UUID, dni_reference: str):
     """
     Endpoint de rescate/soporte técnico para Educa: 
